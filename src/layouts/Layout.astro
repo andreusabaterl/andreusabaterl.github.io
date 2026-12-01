@@ -4,32 +4,52 @@
  * Full layout for portfolio
  */
 import "../styles/global.css";
-import { getLangFromUrl, useTranslations } from '../i18n/translations';
+import { getLangFromUrl, useTranslations, langPath, type Lang } from '../i18n/translations';
 import LanguagePicker from '../components/LanguagePicker.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  lang?: string;
+  lang?: Lang;
 }
 
-const currentLang = (Astro.props.lang || getLangFromUrl(Astro.url)) as "en" | "es" | "ca";
+const currentLang = (Astro.props.lang || getLangFromUrl(Astro.url)) as Lang;
 const t = useTranslations(currentLang);
 
 const {
-  title = "Andreu Sabater — Portfolio",
-  description = "Backend Engineer. Python/Django, microservices, CI/CD & GenAI."
+  title = t('meta.title'),
+  description = t('meta.description'),
 } = Astro.props;
 
-// Construct canonical URL
-const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://andreusabaterl.github.io');
+const site = Astro.site ?? new URL('https://andreusabaterl.github.io');
+const absolute = (path: string) => new URL(path, site).href;
 
-// Construct alternate URLs for languages
-const baseUrl = Astro.site || 'https://andreusabaterl.github.io';
+const canonicalURL = absolute(langPath(currentLang));
 const alternateUrls = {
-  en: baseUrl,
-  es: `${baseUrl}/es`,
-  ca: `${baseUrl}/ca`
+  en: absolute(langPath('en')),
+  es: absolute(langPath('es')),
+  ca: absolute(langPath('ca')),
+};
+const ogLocales = { en: 'en_US', es: 'es_ES', ca: 'ca_ES' } as const;
+const ogImage = absolute('/og.png');
+const home = langPath(currentLang);
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Andreu Sabater López',
+  jobTitle: 'Software Engineer',
+  description: t('meta.description'),
+  url: alternateUrls.en,
+  image: absolute('/avatar.jpeg'),
+  email: 'mailto:andreusabaterl@gmail.com',
+  worksFor: { '@type': 'Organization', name: 'Emburse' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Universitat Politècnica de Catalunya' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Barcelona', addressCountry: 'ES' },
+  sameAs: [
+    'https://linkedin.com/in/andreu-sabater-lópez-067485285',
+    'https://github.com/andreusabaterl',
+  ],
 };
 ---
 
@@ -41,7 +61,6 @@ const alternateUrls = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content="Andreu Sabater López" />
-    <meta name="keywords" content="Backend Engineer, Python, Django, GenAI, Hexagonal Architecture, CI/CD, TDD, Barcelona, Software Engineer" />
 
     <!-- Canonical URL -->
     <link rel="canonical" href={canonicalURL} />
@@ -53,33 +72,44 @@ const alternateUrls = {
     <link rel="alternate" hreflang="x-default" href={alternateUrls.en} />
 
     <!-- Favicons -->
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
 
     <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="profile" />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={`${baseUrl}/og.png`} />
-    <meta property="og:locale" content={currentLang === 'en' ? 'en_US' : currentLang === 'es' ? 'es_ES' : 'ca_ES'} />
-    <meta property="og:site_name" content="Andreu Sabater Portfolio" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:locale" content={ogLocales[currentLang]} />
+    {Object.entries(ogLocales).filter(([code]) => code !== currentLang).map(([, locale]) => (
+      <meta property="og:locale:alternate" content={locale} />
+    ))}
+    <meta property="og:site_name" content="Andreu Sabater López" />
+    <meta property="profile:first_name" content="Andreu" />
+    <meta property="profile:last_name" content="Sabater López" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content={canonicalURL} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={`${baseUrl}/og.png`} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={title} />
 
     <!-- Theme color for PWA / address bar -->
-    <meta name="theme-color" content="#0ea5e9" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
 
-    <!-- Optional: preload a variable font (replace if you add one) -->
-    <!-- <link rel="preload" as="font" href="/fonts/InterVariable.woff2" type="font/woff2" crossorigin> -->
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
 
-    <!-- Initial theme preference (no flicker) -->
+    <!-- Initial theme preference (no flicker) and JS flag for scroll reveal styles -->
     <script is:inline>
+      document.documentElement.classList.add("js");
       try {
         const stored = localStorage.getItem("theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -93,117 +123,122 @@ const alternateUrls = {
   </head>
 
   <body class="bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100 relative">
-    <!-- Animated background gradients -->
-    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      <!-- Main gradient orbs -->
-      <div class="absolute top-0 left-1/4 w-96 h-96 bg-sky-400/20 dark:bg-sky-600/10 rounded-full blur-3xl animate-pulse-slow transition-colors duration-300"></div>
-      <div class="absolute top-1/3 right-1/4 w-96 h-96 bg-blue-400/20 dark:bg-blue-600/10 rounded-full blur-3xl animate-pulse-slow animate-delay-500 transition-colors duration-300"></div>
-      <div class="absolute bottom-1/4 left-1/3 w-96 h-96 bg-purple-400/20 dark:bg-purple-600/10 rounded-full blur-3xl animate-pulse-slow animate-delay-1000 transition-colors duration-300"></div>
+    <!-- Background: soft radial gradients instead of blurred layers, so scrolling never re-runs blur filters -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+      <div class="bg-orb bg-orb-sky animate-pulse-slow" style="top: -8rem; left: calc(25% - 8rem);"></div>
+      <div class="bg-orb bg-orb-blue animate-pulse-slow animate-delay-500" style="top: calc(33% - 8rem); right: calc(25% - 8rem);"></div>
+      <div class="bg-orb bg-orb-purple animate-pulse-slow animate-delay-1000" style="bottom: calc(25% - 8rem); left: calc(33% - 8rem);"></div>
 
       <!-- Subtle grid pattern -->
-      <div class="absolute inset-0 bg-grid-slate-100/[0.03] dark:bg-grid-slate-700/[0.03] transition-colors duration-300"
+      <div class="absolute inset-0"
            style="background-image: radial-gradient(circle, rgba(100, 116, 139, 0.08) 1px, transparent 1px); background-size: 32px 32px;"></div>
     </div>
 
     <!-- Scroll progress indicator -->
-    <div id="scroll-progress" class="fixed top-0 left-0 h-1 bg-gradient-to-r from-sky-500 via-blue-500 to-purple-500 z-50 transition-all duration-150 ease-out" style="width: 0%;"></div>
+    <div id="scroll-progress" class="fixed top-0 left-0 z-50 h-1 w-full bg-gradient-to-r from-sky-500 via-blue-500 to-purple-500" aria-hidden="true"></div>
 
     <!-- Skip link for accessibility -->
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 bg-sky-600 text-white px-3 py-2 rounded">
-      Skip to content
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] bg-sky-700 text-white px-3 py-2 rounded">
+      {t('a11y.skip')}
     </a>
 
     <!-- Header / Navbar -->
     <header class="sticky top-0 z-40 border-b border-slate-200/70 dark:border-slate-800
+                   bg-white/95 dark:bg-slate-950/95
                    backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-slate-950/80
-                   transition-all duration-300 animate-fade-in-down">
-      <nav class="mx-auto max-w-4xl px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-        <a href="/" class="font-bold tracking-tight text-base sm:text-lg bg-gradient-to-r from-sky-600 to-blue-600 bg-clip-text text-transparent
-                           hover:from-sky-700 hover:to-blue-700 transition-all">
+                   transition-colors duration-300 animate-fade-in-down">
+      <nav class="mx-auto max-w-4xl px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between" aria-label={t('a11y.nav')}>
+        <a href={home} class="font-bold tracking-tight text-base sm:text-lg bg-gradient-to-r from-sky-600 to-blue-600 bg-clip-text text-transparent
+                           hover:from-sky-700 hover:to-blue-700 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
           Andreu Sabater
         </a>
         <div class="flex items-center gap-2 sm:gap-4 md:gap-6 text-xs sm:text-sm">
-          <a href="#experience" class="hidden md:block hover:text-sky-600 dark:hover:text-sky-400 transition-colors font-medium
-                                      relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0
-                                      after:bg-sky-600 dark:after:bg-sky-400 after:transition-all hover:after:w-full">
-            {t('nav.experience')}
-          </a>
-          <a href="#skills" class="hidden md:block hover:text-sky-600 dark:hover:text-sky-400 transition-colors font-medium
-                                  relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0
-                                  after:bg-sky-600 dark:after:bg-sky-400 after:transition-all hover:after:w-full">
-            {t('nav.skills')}
-          </a>
-          <a href="#contact" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors font-medium">
-            {t('nav.contact')}
-          </a>
-          <LanguagePicker currentLang={currentLang} />
+          {[
+            { href: '#projects', label: t('nav.projects'), desktopOnly: true },
+            { href: '#experience', label: t('nav.experience'), desktopOnly: true },
+            { href: '#skills', label: t('nav.skills'), desktopOnly: true },
+            { href: '#contact', label: t('nav.contact'), desktopOnly: false },
+          ].map((link) => (
+            <a href={link.href} class:list={['nav-link font-medium', link.desktopOnly && 'hidden md:block']}>
+              {link.label}
+            </a>
+          ))}
+          <LanguagePicker currentLang={currentLang} label={t('a11y.language')} />
           <button id="theme-toggle"
+                  type="button"
                   class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm
                          hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600
-                         transition-all duration-300 hover:shadow-md"
-                  aria-label="Toggle dark mode">
-            <span class="dark:hidden">🌙</span>
-            <span class="hidden dark:inline">☀️</span>
+                         transition duration-300 hover:shadow-md"
+                  aria-label={t('a11y.theme')}>
+            <span class="dark:hidden" aria-hidden="true">🌙</span>
+            <span class="hidden dark:inline" aria-hidden="true">☀️</span>
           </button>
         </div>
       </nav>
     </header>
 
     <!-- Main -->
-    <main id="main">
+    <main id="main" tabindex="-1" class="focus:outline-none">
       <slot />
     </main>
 
     <!-- Footer -->
     <footer class="mt-24 py-10 border-t border-slate-200/70 dark:border-slate-800">
-      <div class="mx-auto max-w-4xl px-6 text-sm text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p>© {new Date().getFullYear()} Andreu Sabater</p>
+      <div class="mx-auto max-w-4xl px-6 text-sm text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p>© {new Date().getFullYear()} Andreu Sabater López</p>
         <div class="flex gap-4">
           <a href="mailto:andreusabaterl@gmail.com" class="hover:underline">Email</a>
-          <a href="https://linkedin.com/in/andreu-sabater-lópez-067485285" rel="noopener noreferrer" class="hover:underline">LinkedIn</a>
-          <a href="https://github.com/andreusabaterl" rel="noopener noreferrer" class="hover:underline">GitHub</a>
+          <a href="https://linkedin.com/in/andreu-sabater-lópez-067485285" target="_blank" rel="noopener noreferrer" class="hover:underline">LinkedIn</a>
+          <a href="https://github.com/andreusabaterl" target="_blank" rel="noopener noreferrer" class="hover:underline">GitHub</a>
         </div>
       </div>
     </footer>
 
     <!-- Scroll animations script -->
     <script>
-      // Intersection Observer for scroll animations
-      const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-      };
+      const revealed = document.querySelectorAll('.scroll-fade-in, .scroll-slide-left, .scroll-slide-right');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
+      if (reduceMotion || !('IntersectionObserver' in window)) {
+        revealed.forEach((el) => el.classList.add('is-visible'));
+      } else {
+        // Each element is revealed once and then released, so the observer has nothing to do on later scrolls.
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
             entry.target.classList.add('is-visible');
-          }
-        });
-      }, observerOptions);
-
-      // Observe all elements with scroll animation classes
-      document.addEventListener('DOMContentLoaded', () => {
-        const animatedElements = document.querySelectorAll('.scroll-fade-in, .scroll-slide-left, .scroll-slide-right');
-        animatedElements.forEach(el => observer.observe(el));
-      });
-
-      // Scroll progress indicator
-      function updateScrollProgress() {
-        const scrollProgress = document.getElementById('scroll-progress');
-        if (!scrollProgress) return;
-
-        const windowHeight = window.innerHeight;
-        const documentHeight = document.documentElement.scrollHeight - windowHeight;
-        const scrolled = window.scrollY;
-        const progress = (scrolled / documentHeight) * 100;
-
-        scrollProgress.style.width = progress + '%';
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        revealed.forEach((el) => observer.observe(el));
       }
 
-      window.addEventListener('scroll', updateScrollProgress, { passive: true });
-      window.addEventListener('resize', updateScrollProgress, { passive: true });
-      updateScrollProgress();
+      // Scroll progress indicator. Browsers with scroll-driven animations handle it in CSS off the main thread;
+      // the fallback batches updates per frame and only touches `transform`.
+      const progressBar = document.getElementById('scroll-progress');
+      if (progressBar && !CSS.supports('animation-timeline: scroll()')) {
+        let maxScroll = 0;
+        let queued = false;
+        const measure = () => {
+          maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        };
+        const render = () => {
+          queued = false;
+          const progress = maxScroll > 0 ? Math.min(window.scrollY / maxScroll, 1) : 0;
+          progressBar.style.transform = `scaleX(${progress})`;
+        };
+        const schedule = () => {
+          if (!queued) {
+            queued = true;
+            requestAnimationFrame(render);
+          }
+        };
+        measure();
+        render();
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', () => { measure(); schedule(); }, { passive: true });
+        new ResizeObserver(() => { measure(); schedule(); }).observe(document.body);
+      }
     </script>
 
     <!-- Theme toggle script -->

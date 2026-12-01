@@ -1,158 +1,87 @@
 # Andreu Sabater Portfolio
 
-Personal portfolio website showcasing my experience as a Backend Engineer specializing in Python/Django, Hexagonal Architecture, CI/CD, and GenAI.
+Personal portfolio of Andreu Sabater López, Software Engineer focused on applied AI and LLM systems, backend engineering, Kubernetes and reliability.
 
 🌐 **Live Site:** [andreusabaterl.github.io](https://andreusabaterl.github.io)
 
 ## 🛠️ Tech Stack
 
-- **Framework:** [Astro](https://astro.build/) - Fast, modern static site generator
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
+- **Framework:** [Astro](https://astro.build/) 5 (static output, no client framework)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) 3
+- **Images:** `astro:assets` + sharp (responsive AVIF/WebP generated at build time)
 - **Language:** TypeScript
-- **Deployment:** GitHub Pages
-- **CI/CD:** GitHub Actions
+- **Deployment:** GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`)
 
 ## ✨ Features
 
-- 🌍 **Multilingual support** - English, Español and Català
-- 🎨 **Modern animations** - Smooth scroll animations and interactive UI elements
-- 🌓 **Dark mode** - Automatic theme switching based on system preferences
-- 📱 **Fully responsive** - Optimized for mobile, tablet, and desktop
-- ⚡ **Performance optimized** - Fast loading with minimal JavaScript
-- 🔍 **SEO friendly** - Meta tags, sitemap, and semantic HTML
-- ♿ **Accessible** - WCAG compliant with proper ARIA labels
+- 🌍 **Multilingual** - English (default, `/`), Català (`/ca/`) and Español (`/es/`)
+- 🌓 **Dark mode** - Follows the system preference, with a persistent manual toggle
+- 🎨 **Animations** - Scroll reveals, counters and a scroll progress bar, all disabled with `prefers-reduced-motion`
+- 📱 **Responsive** - Mobile, tablet and desktop
+- 🔍 **SEO** - Localized titles/descriptions, canonical + hreflang links, Open Graph, JSON-LD and sitemap
+
+## 🚀 Running locally
+
+### Prerequisites
+
+- Node.js 20 or newer (CI uses Node 20; Node 24 also works)
+- npm (the repository uses `package-lock.json`)
+
+### Commands
+
+```bash
+git clone https://github.com/andreusabaterl/andreusabaterl.github.io.git
+cd andreusabaterl.github.io
+npm ci          # install exact versions from package-lock.json
+npm run dev     # http://localhost:4321
+```
+
+| Command | Action |
+| --- | --- |
+| `npm run dev` | Start the dev server at `http://localhost:4321` |
+| `npm run build` | Build the production site into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run og` | Regenerate `public/og.png` (social preview image) |
 
 ## 📁 Project Structure
 
 ```
-portfolio/
-├── public/              # Static assets (images, CV, etc.)
+├── public/                  # Static files served as-is (CV, thesis PDF, favicon, og.png)
+├── scripts/generate-og.mjs  # Generates the Open Graph image
 ├── src/
-│   ├── components/      # Reusable Astro components
-│   │   ├── Section.astro
-│   │   ├── TimelineItem.astro
-│   │   ├── StatsCounter.astro
-│   │   └── LanguagePicker.astro
-│   ├── i18n/           # Internationalization
-│   │   └── translations.ts
-│   ├── layouts/        # Page layouts
-│   │   └── Layout.astro
-│   ├── pages/          # Route pages
-│   │   └── [...lang].astro  # Dynamic language routes
-│   └── styles/         # Global styles
-│       └── global.css
-├── astro.config.mjs    # Astro configuration
-├── tailwind.config.js  # Tailwind configuration
-└── package.json
+│   ├── assets/              # Images optimized at build time (avatar, project diagrams)
+│   ├── components/          # Section, FeaturedProject, ProjectCard, TimelineItem, SkillsGrid, ...
+│   ├── data/profile.ts      # Career start date (years of experience) and skills
+│   ├── i18n/translations.ts # All visible text, per language
+│   ├── layouts/Layout.astro # <head> metadata, navbar, footer, scroll scripts
+│   ├── pages/[...lang].astro# The single page, generated for every language
+│   └── styles/global.css    # Shared component styles and animations
+├── astro.config.mjs
+└── tailwind.config.js
 ```
 
-## 🚀 Getting Started
+## 📝 Updating content
 
-### Prerequisites
-
-- Node.js 18+
-- npm or pnpm
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/andreusabaterl/andreusabaterl.github.io.git
-cd andreusabaterl.github.io
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Start the development server:
-```bash
-npm run dev
-```
-
-The site will be available at `http://localhost:4321`
-
-## 📝 Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build locally
-- `npm run astro` - Run Astro CLI commands
+- **Text:** every visible string lives in `src/i18n/translations.ts`. Spanish and Catalan are typed against the English keys, so a missing translation fails type checking.
+- **Years of experience:** computed from `CAREER_START` in `src/data/profile.ts`, both at build time and in the browser, so it never needs manual updates.
+- **Skills:** edit the groups in `src/data/profile.ts`. Entries starting with `skills.item.` are translated; anything else is shown as-is.
+- **Resume:** replace `public/CV_Andreu.pdf` (keep the filename so the link keeps working).
 
 ## 🌐 Adding a New Language
 
-1. Add the language to `src/i18n/translations.ts`:
-```typescript
-export const languages = {
-  en: 'English',
-  es: 'Español',
-  ca: 'Català',
-  fr: 'Français', // New language
-};
-
-export const translations = {
-  // ... existing translations
-  fr: {
-    'hero.role': 'Ingénieur Backend',
-    // ... add all translations
-  }
-};
-```
-
-2. Update the route generation in `src/pages/[...lang].astro`:
-```typescript
-export function getStaticPaths() {
-  return [
-    { params: { lang: undefined } },
-    { params: { lang: 'es' } },
-    { params: { lang: 'ca' } },
-    { params: { lang: 'fr' } }, // Add new language
-  ];
-}
-```
-
-3. The new language will be automatically available at `/fr`
-
-## 🎨 Customization
-
-### Colors
-
-Main color scheme is defined in `tailwind.config.js`:
-- Primary: Sky blue (`#0ea5e9`)
-- Accent: Blue to purple gradient
-
-### Animations
-
-Custom animations are defined in:
-- `tailwind.config.js` - Tailwind animation utilities
-- `src/styles/global.css` - Custom CSS animations
-
-### Content
-
-All text content is centralized in `src/i18n/translations.ts` for easy updates across all languages.
+1. Add the language to `languages` in `src/i18n/translations.ts` and a full translation object for it.
+2. Add its route to `getStaticPaths()` in `src/pages/[...lang].astro` and its locale to `astro.config.mjs`.
 
 ## 📦 Deployment
 
-The site is automatically deployed to GitHub Pages via GitHub Actions when changes are pushed to the `main` branch.
-
-### Manual Deployment
+Pushing to `main` builds and deploys the site to GitHub Pages automatically. To build manually:
 
 ```bash
-npm run build
-# Built files will be in the dist/ folder
+npm run build   # output in dist/
 ```
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
 
 ## 📧 Contact
 
 - **Email:** andreusabaterl@gmail.com
 - **LinkedIn:** [andreu-sabater-lópez](https://linkedin.com/in/andreu-sabater-lópez-067485285)
 - **GitHub:** [@andreusabaterl](https://github.com/andreusabaterl)
-
----
-
-Built with ❤️ using Astro and Tailwind CSS

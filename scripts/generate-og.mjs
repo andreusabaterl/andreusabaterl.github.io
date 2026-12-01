@@ -48,7 +48,7 @@ const imageResponse = new ImageResponse(
                     color: 'transparent',
                     letterSpacing: '-0.02em',
                   },
-                  children: 'Andreu Sabater',
+                  children: 'Andreu Sabater López',
                 },
               },
               // Title
@@ -61,7 +61,7 @@ const imageResponse = new ImageResponse(
                     fontWeight: '500',
                     letterSpacing: '-0.01em',
                   },
-                  children: 'Software/Backend Engineer — Portfolio',
+                  children: 'Software Engineer | Applied AI & LLM Systems',
                 },
               },
               // Description
@@ -74,7 +74,7 @@ const imageResponse = new ImageResponse(
                     marginTop: '12px',
                     fontWeight: '400',
                   },
-                  children: 'Python/Django • Microservices • CI/CD • GenAI',
+                  children: 'Backend • Production LLM systems • Kubernetes • Reliability',
                 },
               },
               // Location badge
@@ -84,6 +84,7 @@ const imageResponse = new ImageResponse(
                   style: {
                     display: 'flex',
                     alignItems: 'center',
+                    alignSelf: 'flex-start',
                     marginTop: '24px',
                     fontSize: '28px',
                     color: '#cbd5e1',

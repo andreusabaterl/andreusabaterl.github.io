@@ -1,27 +1,30 @@
 ---
-import { useTranslations } from '../i18n/translations';
+import { useTranslations, type Lang } from '../i18n/translations';
+import { yearsOfExperience, technologiesCount } from '../data/profile';
 
-const { lang } = Astro.props as { lang: 'en' | 'es' | 'ca' };
+const { lang } = Astro.props as { lang: Lang };
 const t = useTranslations(lang);
 
 interface Stat {
-  value: string;
+  value: number;
   label: string;
   suffix?: string;
-  icon?: string;
+  icon: 'calendar' | 'code';
+  /** Years since CAREER_START, recomputed in the browser. */
+  experience?: boolean;
 }
 
 const stats: Stat[] = [
-  { value: "1", label: t('stats.years'), suffix: "+", icon: "calendar" },
-  { value: "15", label: t('stats.technologies'), suffix: "+", icon: "code" },
+  { value: yearsOfExperience(), label: t('stats.years'), suffix: '+', icon: 'calendar', experience: true },
+  { value: technologiesCount(), label: t('stats.technologies'), suffix: '+', icon: 'code' },
 ];
 ---
 
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 max-w-2xl mx-auto">
-  {stats.map((stat, index) => (
-    <div class="card p-5 text-center group scroll-fade-in" style={`animation-delay: ${index * 100}ms`}>
+<div class="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 max-w-2xl mx-auto">
+  {stats.map((stat) => (
+    <div class="card stat-card p-4 sm:p-5 text-center group scroll-fade-in">
       <!-- Icon -->
-      <div class="mx-auto w-12 h-12 mb-3 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+      <div class="mx-auto w-11 h-11 sm:w-12 sm:h-12 mb-3 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300" aria-hidden="true">
         {stat.icon === "calendar" && (
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -35,8 +38,12 @@ const stats: Stat[] = [
       </div>
 
       <!-- Counter -->
-      <div class="text-3xl md:text-4xl font-bold mb-1 bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
-        <span class="counter" data-target={stat.value}>0</span>{stat.suffix}
+      <div class="text-3xl md:text-4xl font-bold mb-1 tabular-nums text-slate-900 dark:text-white">
+        <span
+          class="counter"
+          data-target={stat.value}
+          data-experience={stat.experience ? '' : undefined}
+        >{stat.value}</span>{stat.suffix}
       </div>
 
       <!-- Label -->
@@ -48,39 +55,41 @@ const stats: Stat[] = [
 </div>
 
 <script>
-  // Animated counter
-  function animateCounter(element: HTMLElement) {
-    const target = parseInt(element.getAttribute('data-target') || '0');
-    const duration = 2000; // 2 seconds
-    const step = target / (duration / 16); // 60fps
-    let current = 0;
+  import { yearsOfExperience } from '../data/profile';
 
-    const timer = setInterval(() => {
-      current += step;
-      if (current >= target) {
-        element.textContent = target.toString();
-        clearInterval(timer);
-      } else {
-        element.textContent = Math.floor(current).toString();
-      }
-    }, 16);
+  const counters = document.querySelectorAll<HTMLElement>('.stat-card .counter');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The page is static, so recompute years in the browser to stay correct between deploys.
+  counters.forEach((el) => {
+    if (el.dataset.experience === undefined) return;
+    const years = String(yearsOfExperience());
+    el.dataset.target = years;
+    el.textContent = years;
+  });
+
+  function animateCounter(el: HTMLElement) {
+    const target = Number(el.dataset.target || '0');
+    const duration = 1200;
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
-  // Intersection Observer for counters
-  const counterObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const counter = entry.target.querySelector('.counter') as HTMLElement;
-        if (counter && counter.textContent === '0') {
-          animateCounter(counter);
-        }
-      }
-    });
-  }, { threshold: 0.5 });
-
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.card').forEach(card => {
-      counterObserver.observe(card);
-    });
-  });
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    counters.forEach((el) => (el.textContent = '0'));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        animateCounter(entry.target as HTMLElement);
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.5 });
+    counters.forEach((el) => observer.observe(el));
+  }
 </script>
